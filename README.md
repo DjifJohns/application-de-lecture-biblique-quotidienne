@@ -7,7 +7,7 @@ Application Android qui lit la Bible (Louis Segond 1910) à voix haute, entière
 - Rubrique Comprendre : 13 grandes parties, 77 pistes de méditation (dont 8 parcours guidés), mots importants, questions difficiles, explications des chapitres clés
 - Lecture animée, introductions aux 66 livres, carnet de méditation, recherche, rappel quotidien
 
-Version 1.3. La compilation et l'interface (dans un navigateur) sont testées ; l'essai sur un vrai téléphone reste à faire.
+Version 1.4. La compilation et l'interface (dans un navigateur) sont testées ; l'essai sur un vrai téléphone reste à faire.
 
 ## Organisation
 
@@ -33,8 +33,8 @@ La clé de signature n'est pas dans ce dépôt et ne doit jamais y être ajouté
 ## Crédits
 
 - Texte : Bible Louis Segond 1910, domaine public, fichier de [midvash/bible-data](https://github.com/midvash/bible-data)
-- Voix : modèle Piper « siwis », données SIWIS (Université d'Édimbourg, CC BY 4.0)
-- Moteur vocal : sherpa-onnx, ONNX Runtime, eSpeak NG (GPL 3)
+- Voix (synthétique) : Supertonic 3, © 2026 Supertone Inc., sous licence [OpenRAIL-M](licences/Supertonic-3-OpenRAIL-M.txt). Elle est gratuite et redistribuable, mais ses restrictions d'usage (paragraphe 5 et annexe A) s'imposent à toute personne qui utilise ou redistribue l'application. La GPL couvre le code, pas ce modèle.
+- Moteur vocal : sherpa-onnx (Apache 2.0), ONNX Runtime (MIT)
 - Polices : Literata et Figtree (SIL Open Font License)
 
 ## Licence

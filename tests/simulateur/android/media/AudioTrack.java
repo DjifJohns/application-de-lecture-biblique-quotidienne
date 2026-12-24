@@ -1,7 +1,7 @@
 package android.media;
-public class AudioTrack{public static final int MODE_STREAM=1;public static volatile long ecrits;public static volatile boolean PANNE;static final int VITE=8;int cap,joue=2;double plein;long t=System.nanoTime();boolean libre;
+public class AudioTrack{public static final int MODE_STREAM=1;public static volatile long ecrits;public static volatile boolean PANNE;static final int VITE=4;int cap,joue=2;double plein;long t=System.nanoTime();boolean libre;
 public static int getMinBufferSize(int a,int b,int c){return 7072;}
-void avance(){long n=System.nanoTime();if(joue==3)plein=Math.max(0,plein-(n-t)/1e9*22050*VITE);t=n;}
+void avance(){long n=System.nanoTime();if(joue==3)plein=Math.max(0,plein-(n-t)/1e9*44100*VITE);t=n;}
 void etat(){if(libre)throw new IllegalStateException("liberee");}
 public synchronized void play(){etat();avance();joue=3;}public synchronized void pause(){etat();avance();joue=2;}public synchronized void flush(){etat();plein=0;}public synchronized void stop(){etat();avance();joue=1;}public synchronized void release(){libre=true;}
 /** Bloquant comme Android ; rend la main si la piste est en pause. */

@@ -11,9 +11,17 @@ def clean(t):
     t=re.sub(r'(^|\s)-\s*Pause\.',r'\1– Pause.',t); t=re.sub(r'(^|\s)-(?=\w)',r'\1– ',t)
     t=re.sub(r'\s-$','',t)
     return re.sub(r'\s*([;:!?])','\u202f\\1',t)
+# Parenthèses et tirets perdus dans le fichier source : (livre, chapitre, verset) -> remplacements
+FIX={(43,9,7):[('Siloé nom','Siloé (nom')],(43,1,38):[('Rabbi ce qui signifie Maître,','Rabbi (ce qui signifie Maître),')],(43,1,41):[('Messie ce qui signifie Christ.','Messie (ce qui signifie Christ).')],
+ (43,1,42):[('Céphas ce qui signifie Pierre.','Céphas (ce qui signifie Pierre).')],(47,12,2):[('ciel si ce','ciel (si ce')],(47,12,3):[('homme si ce','homme (si ce')],(49,2,5):[('Christ c’est','Christ (c’est')],
+ (48,2,6):[('considérés-quels','considérés – quels'),('personnes, -','personnes, –')],(10,14,26):[('pesait, -','pesait, –')],(42,7,40):[('dire. - Maître','dire. – Maître')]}
+def repare(k,t):
+    for a,b in FIX.get(k,[]):
+        assert a in t,(k,a); t=t.replace(a,b)
+    return t
 d=json.load(open(S+'dl/lsg.json'));W=[]
 for i,b in enumerate(d['books']):
-    t=[[clean(v['text']) for v in c['verses']] for c in b['chapters']]
+    t=[[repare((i+1,j+1,k+1),clean(v['text'])) for k,v in enumerate(c['verses'])] for j,c in enumerate(b['chapters'])]
     json.dump(t,open(S+f'app/bible/{i+1}.json','w'),ensure_ascii=False,separators=(',',':'))
     W.append([sum(len(v.split()) for v in c) for c in t])
 json.dump(W,open(S+'dl/mots.json','w'),separators=(',',':'))

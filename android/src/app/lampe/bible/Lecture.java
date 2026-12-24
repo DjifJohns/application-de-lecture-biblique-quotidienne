@@ -9,8 +9,10 @@ import org.json.*;
 public class Lecture extends Service implements AudioManager.OnAudioFocusChangeListener {
   static volatile Lecture moi; static volatile String file; static volatile float vitesse=1f;
   static volatile String statut="arret",jeton="",erreur="",journal="aucune"; static volatile long msCharge=-1,msSon=-1,debut; static volatile int idx=0,total=0;
-  static final int SR=22050; static final String VERSION="1.3";
+  static final int SR=44100; static final String VERSION="1.4";
   static final Object VERROU=new Object(); static OfflineTts tts;
+  /** Étapes de calcul par phrase (qualité) ; voix : numéro dans le modèle. */
+  static final int ETAPES=8; static volatile int voix=6;
   final List<String> lignes=new ArrayList<String>(), titres=new ArrayList<String>(); final List<Integer> pauses=new ArrayList<Integer>();
   volatile int session=0; volatile boolean enPause=false; volatile AudioTrack piste; boolean voixTel=false, repriseFocus=false;
   TextToSpeech tel; volatile boolean telPret=false;
@@ -43,7 +45,7 @@ public class Lecture extends Service implements AudioManager.OnAudioFocusChangeL
       try{ JSONObject o=new JSONObject(file); JSONArray l=o.getJSONArray("l"); session++;
         lignes.clear();titres.clear();pauses.clear();
         for(int k=0;k<l.length();k++){ JSONArray x=l.getJSONArray(k); lignes.add(x.getString(0));titres.add(x.getString(1));pauses.add(x.getInt(2)); }
-        jeton=o.getString("j"); voixTel="tel".equals(o.optString("voix")); vitesse=(float)o.optDouble("v",1); total=lignes.size(); idx=o.optInt("i",0); erreur="";
+        jeton=o.getString("j"); voixTel="tel".equals(o.optString("voix")); voix=numero(o.optString("voix")); vitesse=(float)o.optDouble("v",1); total=lignes.size(); idx=o.optInt("i",0); erreur="";
       }catch(Exception e){ erreur="File illisible"; notif(); arrete(); return START_NOT_STICKY; }
       statut="prep"; notif(); demarre(idx);
     } else { notif(); if("pp".equals(a)){ if(enPause) reprend(); else pause(); } else if("av".equals(a)) va(idx+1); else if("ar".equals(a)) va(idx-1); else arrete(); }
@@ -65,21 +67,25 @@ public class Lecture extends Service implements AudioManager.OnAudioFocusChangeL
   }
   static AudioAttributes attrs(){ return new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build(); }
 
-  /** Coupe un long verset aux points et points-virgules : le son démarre plus vite. */
-  static List<String> morceaux(String t){ List<String> r=new ArrayList<String>(); StringBuilder b=new StringBuilder();
-    for(String p:t.split("(?<=[.!?;])\\s+")){ if(b.length()>0) b.append(' '); b.append(p); if(b.length()>45){ r.add(b.toString()); b.setLength(0);} }
+  /** Coupe un long texte aux points et points-virgules. Morceaux courts au début (le son part vite), longs ensuite (l'intonation est plus naturelle). */
+  static List<String> morceaux(String t,int min){ List<String> r=new ArrayList<String>(); StringBuilder b=new StringBuilder();
+    for(String p:t.split("(?<=[.!?;])\\s+")){ if(b.length()>0) b.append(' '); b.append(p); if(b.length()>min){ r.add(b.toString()); b.setLength(0);} }
     if(b.length()>0) r.add(b.toString()); return r; }
 
   void produit(final int s,int de,BlockingQueue<Object[]> q){
     try{ synchronized(VERROU){ if(tts==null) tts=charge(this); }
-      for(int i=de;i<total&&s==session;i++){ List<String> m=morceaux(lignes.get(i));
-        for(int k=0;k<m.size()&&s==session;k++){ float[] x; synchronized(VERROU){ if(s!=session) return; x=tts.generate(m.get(k),0,vitesse).getSamples(); }
+      for(int i=de;i<total&&s==session;i++){ List<String> m=morceaux(lignes.get(i),i==de?45:160);
+        for(int k=0;k<m.size()&&s==session;k++){ float[] x; synchronized(VERROU){ if(s!=session) return; x=dit(tts,m.get(k)); }
           int sil=(int)(SR*(k==m.size()-1?pauses.get(i):180)/1000f); short[] pcm=new short[x.length+sil];
-          for(int j=0;j<x.length;j++) pcm[j]=(short)Math.max(-32767,Math.min(32767,x[j]*32000));
+          for(int j=0;j<x.length;j++) pcm[j]=(short)Math.max(-32767,Math.min(32767,x[j]*38000));
           while(s==session&&!q.offer(new Object[]{i,pcm},200,TimeUnit.MILLISECONDS)){} } }
       while(s==session&&!q.offer(new Object[]{-1,null},200,TimeUnit.MILLISECONDS)){}
     }catch(Throwable e){ secours(s,"Voix de Lampe : "+e); }
   }
+  /** "h1" à "h5" : les cinq voix d'homme (numéros 5 à 9 du modèle). Sans choix : la voix grave, h2. */
+  static int numero(String v){ return v.length()==2&&v.charAt(0)=='h'&&v.charAt(1)>='1'&&v.charAt(1)<='5'?v.charAt(1)-'1'+5:6; }
+  static float[] dit(OfflineTts t,String x){ if(!x.matches("(?s).*[\\p{L}\\p{N}].*")) return new float[0]; GenerationConfig g=new GenerationConfig(); g.setSid(voix); g.setSpeed(vitesse); g.setNumSteps(ETAPES); g.setExtra(Collections.singletonMap("lang","fr"));
+    float[] r=t.generateWithConfig(x,g).getSamples(); if(r==null||r.length==0) throw new IllegalStateException("phrase muette"); return r; }
   /** En cas de panne, passe à la voix du téléphone ; si elle échoue aussi, s'arrête avec un message. */
   void secours(final int s,final String cause){ ui.post(new Runnable(){public void run(){ if(s!=session) return; journal=cause;
     if(!voixTel){ erreur="La voix de Lampe n’a pas démarré, la voix du téléphone prend le relais. ("+cause+")"; voixTel=true; demarre(idx); }
@@ -89,11 +95,14 @@ public class Lecture extends Service implements AudioManager.OnAudioFocusChangeL
   /** Appelé à l'ouverture de l'application : la voix est déjà en mémoire quand on touche « Écouter ». */
   static void prepare(final Context c){ if(tts!=null) return; new Thread("preparation"){ public void run(){
     try{ synchronized(VERROU){ if(tts==null) tts=charge(c); } }catch(Throwable e){ journal="Préparation : "+e; } }}.start(); }
-  static OfflineTts charge(Context c) throws IOException { long t0=System.nanoTime(); File d=new File(c.getFilesDir(),"moteur1"); File ok=new File(d,"ok"); if(!ok.exists()){ copie(c.getAssets(),"moteur",d); new FileOutputStream(ok).close(); }
+  static OfflineTts charge(Context c) throws IOException { long t0=System.nanoTime(); File d=new File(c.getFilesDir(),"moteur2"); File ok=new File(d,"ok"); if(!ok.exists()){ vide(new File(c.getFilesDir(),"moteur1")); copie(c.getAssets(),"moteur",d); new FileOutputStream(ok).close(); }
     String b=d.getPath()+"/";
-    OfflineTtsVitsModelConfig v=OfflineTtsVitsModelConfig.builder().setModel(b+"voix.onnx").setTokens(b+"tokens.txt").setDataDir(b+"espeak-ng-data").build();
-    OfflineTts x=new OfflineTts(OfflineTtsConfig.builder().setModel(OfflineTtsModelConfig.builder().setVits(v).setNumThreads(2).setDebug(false).build()).setMaxNumSentences(1).build());
-    x.generate("Bonjour.",0,1f); msCharge=(System.nanoTime()-t0)/1000000; return x; }
+    OfflineTtsSupertonicModelConfig v=OfflineTtsSupertonicModelConfig.builder().setDurationPredictor(b+"duration_predictor.int8.onnx").setTextEncoder(b+"text_encoder.int8.onnx").setVectorEstimator(b+"vector_estimator.int8.onnx")
+      .setVocoder(b+"vocoder.int8.onnx").setTtsJson(b+"tts.json").setUnicodeIndexer(b+"unicode_indexer.bin").setVoiceStyle(b+"voice.bin").build();
+    OfflineTts x=new OfflineTts(OfflineTtsConfig.builder().setModel(OfflineTtsModelConfig.builder().setSupertonic(v).setNumThreads(4).setDebug(false).build()).build());
+    dit(x,"Bonjour."); msCharge=(System.nanoTime()-t0)/1000000; return x; }
+  /** Retire la voix des versions 1.0 à 1.3, devenue inutile. */
+  static void vide(File f){ File[] l=f.listFiles(); if(l!=null) for(File x:l) vide(x); f.delete(); }
   static void copie(AssetManager m,String a,File d) throws IOException { String[] l=m.list(a);
     if(l!=null&&l.length>0){ d.mkdirs(); for(String x:l) copie(m,a+"/"+x,new File(d,x)); return; }
     InputStream i=m.open(a); FileOutputStream o=new FileOutputStream(d); byte[] b=new byte[65536]; int n; while((n=i.read(b))>0) o.write(b,0,n); i.close(); o.close(); }
