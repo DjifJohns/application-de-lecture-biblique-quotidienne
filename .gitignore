@@ -3,8 +3,8 @@
 *.keystore
 .env*
 # Téléchargements et fichiers compilés
-dl/
-moteur/
+dl
+moteur
 construction/
 sortie/
 node_modules/

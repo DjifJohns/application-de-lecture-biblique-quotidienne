@@ -6,7 +6,7 @@ Application Android qui lit la Bible (Louis Segond 1910) à voix haute, entière
 - Voix française embarquée, prévue pour continuer écran éteint
 - Lecture animée, introductions aux 66 livres, carnet de méditation, recherche, rappel quotidien
 
-Version 1.0. La compilation et l'interface (dans un navigateur) sont testées ; l'essai sur un vrai téléphone reste à faire.
+Version 1.1. La compilation et l'interface (dans un navigateur) sont testées ; l'essai sur un vrai téléphone reste à faire.
 
 ## Organisation
 
@@ -34,4 +34,10 @@ La clé de signature n'est pas dans ce dépôt et ne doit jamais y être ajouté
 - Texte : Bible Louis Segond 1910, domaine public, fichier de [midvash/bible-data](https://github.com/midvash/bible-data)
 - Voix : modèle Piper « siwis », données SIWIS (Université d'Édimbourg, CC BY 4.0)
 - Moteur vocal : sherpa-onnx, ONNX Runtime, eSpeak NG (GPL 3)
-- Animations : GSAP. Polices : Literata et Figtree
+- Polices : Literata et Figtree (SIL Open Font License)
+
+## Licence
+
+Lampe est un logiciel libre et gratuit, sous licence [GNU GPL version 3](LICENSE). Chacun peut l'utiliser, le copier, le modifier et le partager. Toute version diffusée, modifiée ou non, doit rester sous cette licence et donner accès à son code source. Le logiciel est fourni sans garantie.
+
+Le texte biblique est dans le domaine public. La voix, les polices et les bibliothèques gardent leurs propres licences, indiquées ci-dessus.

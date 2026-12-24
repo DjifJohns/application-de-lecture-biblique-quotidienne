@@ -4,7 +4,7 @@
 set -euo pipefail; cd "$(dirname "$0")/.."
 : "${LAMPE_CLE:?Indique le chemin de la clé de signature}" "${LAMPE_MDP:?Indique le mot de passe de la clé}"; export LAMPE_MDP
 J=$PWD/dl/android34.jar; O=$PWD/construction; rm -rf "$O"; mkdir -p "$O"/{cls,gen,pkg/assets/www,pkg/lib/arm64-v8a} sortie
-cp -r app/. "$O/pkg/assets/www/"; cp -r moteur "$O/pkg/assets/"
+cp -r app/. "$O/pkg/assets/www/"; cp -rL moteur "$O/pkg/assets/"
 cp dl/sa/jniLibs/arm64-v8a/{libonnxruntime,libsherpa-onnx-jni}.so "$O/pkg/lib/arm64-v8a/"
 aapt package -f -m -J "$O/gen" -M android/AndroidManifest.xml -S android/res -I "$J" -F "$O/u.apk"
 javac -nowarn -source 8 -target 8 -encoding UTF-8 -bootclasspath "$J" -cp dl/sherpa.jar -d "$O/cls" $(find android/src "$O/gen" -name '*.java')
