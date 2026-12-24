@@ -4,9 +4,10 @@ Application Android qui lit la Bible (Louis Segond 1910) à voix haute, entière
 
 - Plans de lecture sur 3, 6 ou 12 mois, avec quatre parcours
 - Voix française embarquée, prévue pour continuer écran éteint
+- Rubrique Comprendre : 13 grandes parties, 77 pistes de méditation (dont 8 parcours guidés), mots importants, questions difficiles, explications des chapitres clés
 - Lecture animée, introductions aux 66 livres, carnet de méditation, recherche, rappel quotidien
 
-Version 1.2. La compilation et l'interface (dans un navigateur) sont testées ; l'essai sur un vrai téléphone reste à faire.
+Version 1.3. La compilation et l'interface (dans un navigateur) sont testées ; l'essai sur un vrai téléphone reste à faire.
 
 ## Organisation
 
@@ -27,7 +28,7 @@ LAMPE_CLE=/chemin/cle.jks LAMPE_MDP='…' bash outils/compile.sh
 
 La clé de signature n'est pas dans ce dépôt et ne doit jamais y être ajoutée. Une mise à jour ne s'installe par-dessus l'ancienne version que si elle est signée avec la même clé ; pensez aussi à augmenter `versionCode` dans `android/AndroidManifest.xml`.
 
-`python3 outils/texte.py` régénère `app/bible/` et `app/mots.js`. Tests : `node tests/plan.js`, puis `node tests/ui.js` (demande Playwright). `tests/simule.sh` fait lire le vrai service audio, avec la vraie voix, sur un Android simulé.
+`python3 outils/texte.py` régénère `app/bible/` et `app/mots.js`. Tests : `node tests/plan.js`, `node tests/comprendre.js` (`voir` affiche les versets cités), puis `node tests/ui.js` (demande Playwright). `tests/simule.sh` fait lire le vrai service audio, avec la vraie voix, sur un Android simulé.
 
 ## Crédits
 

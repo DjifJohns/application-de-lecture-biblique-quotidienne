@@ -9,6 +9,7 @@ def clean(t):
     t=re.sub(r'(?i)\b(c|s|ch|m|n|v|b|ran?c|man)?oe(ur|urs|uvre|uvres|il|ils|u|ux|ud|uds|uf|ufs)\b',lambda m:(m[1] or '')+('Œ' if m[0][len(m[1] or '')]=='O' else 'œ')+m[2],t)
     t=re.sub(r'\bA (?=\w)','À ',t); t=re.sub(r'\bO (?=\w)','Ô ',t)
     t=re.sub(r'(^|\s)-\s*Pause\.',r'\1– Pause.',t); t=re.sub(r'(^|\s)-(?=\w)',r'\1– ',t)
+    t=re.sub(r'\s-$','',t)
     return re.sub(r'\s*([;:!?])','\u202f\\1',t)
 d=json.load(open(S+'dl/lsg.json'));W=[]
 for i,b in enumerate(d['books']):
