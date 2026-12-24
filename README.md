@@ -1,1 +1,37 @@
-# application-de-lecture-biblique-quotidienne
+# Lampe, lecture biblique quotidienne
+
+Application Android qui lit la Bible (Louis Segond 1910) à voix haute, entièrement hors ligne.
+
+- Plans de lecture sur 3, 6 ou 12 mois, avec quatre parcours
+- Voix française embarquée, prévue pour continuer écran éteint
+- Lecture animée, introductions aux 66 livres, carnet de méditation, recherche, rappel quotidien
+
+Version 1.0. La compilation et l'interface (dans un navigateur) sont testées ; l'essai sur un vrai téléphone reste à faire.
+
+## Organisation
+
+| Dossier | Contenu |
+|---|---|
+| `app/` | Interface web, texte biblique, plans |
+| `android/` | Code Java, manifeste et icônes |
+| `outils/` | Téléchargement, préparation du texte, compilation |
+| `tests/` | Contrôles des plans, de l'interface et de la voix |
+
+## Compiler (Ubuntu)
+
+```bash
+sudo apt install openjdk-21-jdk-headless aapt apksigner zipalign dalvik-exchange zip
+bash outils/telecharge.sh
+LAMPE_CLE=/chemin/cle.jks LAMPE_MDP='…' bash outils/compile.sh
+```
+
+La clé de signature n'est pas dans ce dépôt et ne doit jamais y être ajoutée. Une mise à jour ne s'installe par-dessus l'ancienne version que si elle est signée avec la même clé ; pensez aussi à augmenter `versionCode` dans `android/AndroidManifest.xml`.
+
+`python3 outils/texte.py` régénère `app/bible/` et `app/mots.js`. Tests : `node tests/plan.js`, puis `node tests/ui.js` (demande Playwright).
+
+## Crédits
+
+- Texte : Bible Louis Segond 1910, domaine public, fichier de [midvash/bible-data](https://github.com/midvash/bible-data)
+- Voix : modèle Piper « siwis », données SIWIS (Université d'Édimbourg, CC BY 4.0)
+- Moteur vocal : sherpa-onnx, ONNX Runtime, eSpeak NG (GPL 3)
+- Animations : GSAP. Polices : Literata et Figtree

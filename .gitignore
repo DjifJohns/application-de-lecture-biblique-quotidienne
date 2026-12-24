@@ -1,0 +1,12 @@
+# Clé de signature et secrets
+*.jks
+*.keystore
+.env*
+# Téléchargements et fichiers compilés
+dl/
+moteur/
+construction/
+sortie/
+node_modules/
+*.apk
+*.idsig

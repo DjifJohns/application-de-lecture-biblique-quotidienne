@@ -1,0 +1,4 @@
+const fs=require('fs');process.chdir(require('path').join(__dirname,'..'));eval(fs.readFileSync('app/mots.js','utf8').replace('const','var')+fs.readFileSync('app/donnees.js','utf8').replace(/'use strict';/,'').replace(/^const /gm,'var '));
+console.log(LIVRES.length,LIVRES.every(l=>l.length==6));
+for(const k in PARCOURS)for(const j of [90,182,365]){const all=PARCOURS[k].fils().flat();if(all.some(([b,c])=>!mots(b,c)))console.log('BAD',all.filter(([b,c])=>!mots(b,c)));if(all.length<j)continue;const P=plan(k,j);const m=P.map(d=>d.reduce((s,[b,c])=>s+mots(b,c),0)/171).sort((a,b)=>a-b);
+console.log(k,j,'chap',P.flat().length,'uniques',new Set(P.flat().map(String)).size,'/',all.length,'vides',P.filter(d=>!d.length).length,'min p5 med p95 max',[0,.05,.5,.95,.999].map(q=>m[Math.floor(q*j)].toFixed(0)).join(' '));if(j==365&&k=='bible')console.log(JSON.stringify(P.slice(0,4)))}

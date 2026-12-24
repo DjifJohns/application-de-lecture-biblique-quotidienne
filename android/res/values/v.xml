@@ -1,0 +1,2 @@
+<resources><string name="app">Lampe</string><color name="bleu">#1D3A9E</color>
+<style name="T" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar"><item name="android:windowBackground">@color/bleu</item><item name="android:statusBarColor">@color/bleu</item><item name="android:navigationBarColor">@color/bleu</item><item name="android:forceDarkAllowed">false</item></style></resources>

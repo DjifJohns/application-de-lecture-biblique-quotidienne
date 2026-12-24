@@ -1,0 +1,30 @@
+const{chromium}=require('playwright');const http=require('http'),fs=require('fs');
+const S=require('path').join(__dirname,'..')+'/';
+const srv=http.createServer((q,r)=>{const p=S+'app/'+(q.url=='/'?'index.html':q.url.slice(1).split('?')[0]);fs.readFile(p,(e,d)=>{r.writeHead(e?404:200,{'content-type':p.endsWith('.html')?'text/html':p.endsWith('.css')?'text/css':p.endsWith('.js')?'text/javascript':'application/octet-stream'});r.end(d)})}).listen(8123);
+fs.mkdirSync(S+'sortie',{recursive:true});
+(async()=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:384,height:824},deviceScaleFactor:1});
+// faux pont natif : avance d'une ligne à la demande
+await c.addInitScript(()=>{let f=null,st={e:'arret',i:0,j:'',err:''};window.__st=st;window.__log=[];window.Natif={jouer(j){f=JSON.parse(j);window.__f=f;Object.assign(st,{e:'lecture',i:f.i,j:f.j})},commande(c,n){__log.push(c+n);if(c=='pause')st.e='pause';if(c=='reprend')st.e='lecture';if(c=='va')st.i=n;if(c=='stop')st.e='arret'},etat:()=>JSON.stringify(st),vitesse(){},rappel(h,m){__log.push('rappel'+h+':'+m)},ecran(){},barre(){},partager(t){window.__p=t}}});
+const p=await c.newPage();const E=[];p.on('pageerror',e=>E.push(e.message));p.on('console',m=>m.type()=='error'&&E.push(m.text()));
+const s=n=>p.screenshot({path:S+`sortie/s-${n}.png`});const ok=(n,x)=>console.log(x?'ok ':'ECHEC',n);
+await p.goto('http://localhost:8123/');await p.waitForTimeout(400);await s(1);
+for(const j of [90,182,365]){await p.click(`[data-j="${j}"]`)}await p.click('[data-a=commence]');await p.waitForTimeout(300);await s(2);
+ok('jour 1',(await p.textContent('h1')).includes('Genèse'));
+await p.click('[data-a=ecouteJour]');await p.waitForTimeout(500);const n=await p.evaluate(()=>__f.l.length);console.log('lignes',n,await p.evaluate(()=>__f.l.slice(0,3)));
+await p.click('[data-a=ouvrirLu]');await p.waitForTimeout(300);await p.evaluate(()=>__st.i=6);await p.waitForTimeout(900);ok('verset suivi',await p.$eval('.lit',e=>e.id)=='v5');await s(3);
+await p.evaluate(()=>__st.i=36);await p.waitForTimeout(700);ok('suit chapitre 2',(await p.textContent('.barre b'))=='Genèse 2');
+await p.click('[data-a=pp]');await p.waitForTimeout(300);ok('pause',(await p.textContent('#lu small'))=='En pause');await p.click('[data-a=pp]');
+await p.click('#v3');await p.click('[data-a=marque]');await p.click('#v4');await p.waitForTimeout(100);await s(4);await p.click('[data-a=ferme]');
+await p.click('[data-a=onglet][data-v=jour]');ok('chap 1 coché',(await p.$$('.coche.ok')).length==1);
+await p.click('[data-a=cineJour]');await p.waitForTimeout(3500);await s(5);await p.click('[data-a=fermeCine]');
+await p.evaluate(n=>{__st.i=n;__st.e='fini'},n);await p.waitForTimeout(700);ok('jour fini',(await p.textContent('.tete')).includes('Lecture du jour faite'));ok('titre jour 2',(await p.textContent('.haut')).includes('Jour 2'));
+await p.fill('#q','Merci <b>Seigneur</b>');await p.reload();await p.waitForTimeout(300);ok('note gardée',await p.inputValue('#q')=='Merci <b>Seigneur</b>');
+await p.evaluate(()=>{const x=JSON.parse(localStorage.lampe1);x.plan.debut='2026-12-10';localStorage.lampe1=JSON.stringify(x)});await p.reload();await p.waitForTimeout(200);console.log(await p.textContent('.tete p'));await p.click('[data-a=recale]');console.log(await p.textContent('.tete p'));
+await p.click('[data-v=plan]');await p.waitForTimeout(100);await s(6);await p.click('[data-v=bible]');await p.fill('#mot','lampe à mes pieds');await p.click('#cherche button');await p.waitForTimeout(1500);console.log((await p.textContent('#res')).slice(0,120));await s(7);
+await p.fill('#mot','Jean 3.16');await p.click('#cherche button');await p.waitForTimeout(400);ok('ref',(await p.textContent('.barre b'))=='Jean 3');await p.evaluate(()=>retour());
+await p.click('[data-v=carnet]');await p.waitForTimeout(200);await s(8);await p.click('[data-a=exporte]');await p.waitForTimeout(200);console.log(await p.evaluate(()=>__p));
+await p.click('[data-v=jour]');await p.click('[data-a=reglages]');await p.fill('#rappel','06:15');await p.click('[data-v=nuit]');await p.waitForTimeout(100);await s(9);console.log(await p.evaluate(()=>__log.slice(-1)));
+await p.click('[data-a=onglet][data-v=jour]');await p.waitForTimeout(200);await s(10);await p.evaluate(()=>document.querySelector('main').scrollTop=430);await s(11);
+for(const v of ['jour','plan','bible','carnet']){await p.click(`[data-a=onglet][data-v=${v}]`);if(await p.evaluate(()=>{const m=document.querySelector('main');return m.scrollWidth>m.clientWidth}))console.log('débordement',v)}
+const g=await c.newPage();await g.goto('http://localhost:8123/');await g.evaluate(()=>{document.body.innerHTML='<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px">'+Object.keys(CIELS).map(t=>'<div style="height:400px;position:relative">'+decor(t).replace('class="decor"','class="decor" width="100%" height="100%"')+'</div>').join('')+'</div>'});await g.setViewportSize({width:1500,height:810});await g.screenshot({path:S+'sortie/s-decors.png'});
+console.log('erreurs',E);await b.close();srv.close()})().catch(e=>{console.log(e.message);process.exit(1)});
