@@ -1,0 +1,2 @@
+package android.media.session;
+public class PlaybackState{public static final long ACTION_PLAY=4,ACTION_PAUSE=2,ACTION_PLAY_PAUSE=512,ACTION_SKIP_TO_NEXT=32,ACTION_SKIP_TO_PREVIOUS=16,ACTION_STOP=1,PLAYBACK_POSITION_UNKNOWN=-1;public static final int STATE_PAUSED=2,STATE_PLAYING=3;public static class Builder{public Builder setActions(long l){return this;}public Builder setState(int i,long p,float f){return this;}public PlaybackState build(){return new PlaybackState();}}}

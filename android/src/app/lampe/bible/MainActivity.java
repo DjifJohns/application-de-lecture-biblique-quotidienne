@@ -7,7 +7,7 @@ public class MainActivity extends Activity {
   static final String BASE="https://lampe.local/";
   WebView w;
   @Override protected void onCreate(Bundle b){
-    super.onCreate(b);
+    super.onCreate(b); Lecture.prepare(getApplicationContext());
     w=new WebView(this); w.setBackgroundColor(0xFF1D3A9E); setContentView(w);
     WebSettings s=w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setTextZoom(100);
     w.setWebViewClient(new WebViewClient(){
@@ -35,6 +35,7 @@ public class MainActivity extends Activity {
       demandeNotif(); Lecture.file=json; startForegroundService(new Intent(MainActivity.this,Lecture.class).setAction("jouer")); }}); }
     @JavascriptInterface public void commande(String c,int n){ Lecture l=Lecture.moi; if(l!=null) l.commande(c,n); }
     @JavascriptInterface public void vitesse(float v){ Lecture.vitesse=v; }
+    @JavascriptInterface public String diagnostic(){ return Lecture.diagnostic(); }
     @JavascriptInterface public String etat(){ return Lecture.etat(MainActivity.this); }
     @JavascriptInterface public void rappel(int h,int m){ Rappel.regle(MainActivity.this,h,m); if(h>=0) runOnUiThread(new Runnable(){public void run(){demandeNotif();}}); }
     @JavascriptInterface public void ecran(final boolean on){ runOnUiThread(new Runnable(){public void run(){ int f=WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON; if(on) getWindow().addFlags(f); else getWindow().clearFlags(f); }}); }

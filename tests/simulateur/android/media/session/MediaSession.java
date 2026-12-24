@@ -1,0 +1,2 @@
+package android.media.session;
+public class MediaSession{public static class Token{}public static class Callback{public void onPlay(){}public void onPause(){}public void onStop(){}public void onSkipToNext(){}public void onSkipToPrevious(){}}public MediaSession(android.content.Context c,String s){}public void setCallback(Callback c){}public void setActive(boolean b){}public void release(){}public void setMetadata(android.media.MediaMetadata m){}public void setPlaybackState(PlaybackState p){}public Token getSessionToken(){return new Token();}}

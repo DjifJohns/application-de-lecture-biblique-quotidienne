@@ -8,8 +8,8 @@ import org.json.*;
  *  Voix « lampe » : modèle embarqué (sherpa-onnx). Voix « tel » : synthèse vocale d'Android, aussi utilisée en secours. */
 public class Lecture extends Service implements AudioManager.OnAudioFocusChangeListener {
   static volatile Lecture moi; static volatile String file; static volatile float vitesse=1f;
-  static volatile String statut="arret",jeton="",erreur=""; static volatile int idx=0,total=0;
-  static final int SR=22050;
+  static volatile String statut="arret",jeton="",erreur="",journal="aucune"; static volatile long msCharge=-1,msSon=-1,debut; static volatile int idx=0,total=0;
+  static final int SR=22050; static final String VERSION="1.2";
   static final Object VERROU=new Object(); static OfflineTts tts;
   final List<String> lignes=new ArrayList<String>(), titres=new ArrayList<String>(); final List<Integer> pauses=new ArrayList<Integer>();
   volatile int session=0; volatile boolean enPause=false; volatile AudioTrack piste; boolean voixTel=false, repriseFocus=false;
@@ -24,6 +24,7 @@ public class Lecture extends Service implements AudioManager.OnAudioFocusChangeL
       return o.put("e",statut).put("i",idx).put("n",total).put("j",jeton).put("err",erreur).toString();
     }catch(JSONException e){ return "{}"; }
   }
+  static String diagnostic(){ return "Lampe "+VERSION+", "+Build.MANUFACTURER+" "+Build.MODEL+", Android "+Build.VERSION.RELEASE+"\nVoix de Lampe : "+(tts!=null?"prête en "+msCharge+" ms":"non chargée")+"\nPremier son : "+(msSon<0?"pas encore":"après "+msSon+" ms")+"\nDernière panne : "+journal; }
   void sauve(boolean fini){ getSharedPreferences("lecture",0).edit().putInt("i",idx).putString("j",jeton).putBoolean("fini",fini).apply(); }
 
   @Override public IBinder onBind(Intent i){ return null; }
@@ -56,7 +57,7 @@ public class Lecture extends Service implements AudioManager.OnAudioFocusChangeL
     AudioManager am=(AudioManager)getSystemService(AUDIO_SERVICE);
     if(focus==null) focus=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(attrs()).setOnAudioFocusChangeListener(this).build();
     am.requestAudioFocus(focus);
-    couper(); if(tel!=null) tel.stop();
+    couper(); if(tel!=null) tel.stop(); debut=System.nanoTime(); surveille(s);
     if(voixTel){ parleTel(s); return; }
     final BlockingQueue<Object[]> q=new ArrayBlockingQueue<Object[]>(4);
     new Thread("synthese"){ public void run(){ produit(s,de,q); }}.start();
@@ -70,47 +71,60 @@ public class Lecture extends Service implements AudioManager.OnAudioFocusChangeL
     if(b.length()>0) r.add(b.toString()); return r; }
 
   void produit(final int s,int de,BlockingQueue<Object[]> q){
-    try{ synchronized(VERROU){ if(tts==null) tts=charge(); }
+    try{ synchronized(VERROU){ if(tts==null) tts=charge(this); }
       for(int i=de;i<total&&s==session;i++){ List<String> m=morceaux(lignes.get(i));
         for(int k=0;k<m.size()&&s==session;k++){ float[] x; synchronized(VERROU){ if(s!=session) return; x=tts.generate(m.get(k),0,vitesse).getSamples(); }
           int sil=(int)(SR*(k==m.size()-1?pauses.get(i):180)/1000f); short[] pcm=new short[x.length+sil];
           for(int j=0;j<x.length;j++) pcm[j]=(short)Math.max(-32767,Math.min(32767,x[j]*32000));
           while(s==session&&!q.offer(new Object[]{i,pcm},200,TimeUnit.MILLISECONDS)){} } }
       while(s==session&&!q.offer(new Object[]{-1,null},200,TimeUnit.MILLISECONDS)){}
-    }catch(final Throwable e){ // moteur embarqué indisponible : on passe à la voix du téléphone
-      if(s==session) ui.post(new Runnable(){public void run(){ if(s==session){ erreur="Voix embarquée indisponible ("+e.getClass().getSimpleName()+") : voix du téléphone utilisée."; voixTel=true; demarre(idx); } }}); }
+    }catch(Throwable e){ secours(s,"Voix de Lampe : "+e); }
   }
-  OfflineTts charge() throws IOException { File d=new File(getFilesDir(),"moteur1"); File ok=new File(d,"ok"); if(!ok.exists()){ copie("moteur",d); new FileOutputStream(ok).close(); }
+  /** En cas de panne, passe à la voix du téléphone ; si elle échoue aussi, s'arrête avec un message. */
+  void secours(final int s,final String cause){ ui.post(new Runnable(){public void run(){ if(s!=session) return; journal=cause;
+    if(!voixTel){ erreur="La voix de Lampe n’a pas démarré, la voix du téléphone prend le relais. ("+cause+")"; voixTel=true; demarre(idx); }
+    else { erreur="Aucune voix n’a pu démarrer. ("+cause+")"; arrete(); } }}); }
+  void surveille(final int s){ ui.postDelayed(new Runnable(){public void run(){ if(s==session&&"prep".equals(statut)) secours(s,"aucun son après 15 secondes"); }},15000); }
+
+  /** Appelé à l'ouverture de l'application : la voix est déjà en mémoire quand on touche « Écouter ». */
+  static void prepare(final Context c){ if(tts!=null) return; new Thread("preparation"){ public void run(){
+    try{ synchronized(VERROU){ if(tts==null) tts=charge(c); } }catch(Throwable e){ journal="Préparation : "+e; } }}.start(); }
+  static OfflineTts charge(Context c) throws IOException { long t0=System.nanoTime(); File d=new File(c.getFilesDir(),"moteur1"); File ok=new File(d,"ok"); if(!ok.exists()){ copie(c.getAssets(),"moteur",d); new FileOutputStream(ok).close(); }
     String b=d.getPath()+"/";
     OfflineTtsVitsModelConfig v=OfflineTtsVitsModelConfig.builder().setModel(b+"voix.onnx").setTokens(b+"tokens.txt").setDataDir(b+"espeak-ng-data").build();
-    return new OfflineTts(OfflineTtsConfig.builder().setModel(OfflineTtsModelConfig.builder().setVits(v).setNumThreads(2).setDebug(false).build()).setMaxNumSentences(1).build()); }
-  void copie(String a,File d) throws IOException { AssetManager m=getAssets(); String[] l=m.list(a);
-    if(l!=null&&l.length>0){ d.mkdirs(); for(String x:l) copie(a+"/"+x,new File(d,x)); return; }
+    OfflineTts x=new OfflineTts(OfflineTtsConfig.builder().setModel(OfflineTtsModelConfig.builder().setVits(v).setNumThreads(2).setDebug(false).build()).setMaxNumSentences(1).build());
+    x.generate("Bonjour.",0,1f); msCharge=(System.nanoTime()-t0)/1000000; return x; }
+  static void copie(AssetManager m,String a,File d) throws IOException { String[] l=m.list(a);
+    if(l!=null&&l.length>0){ d.mkdirs(); for(String x:l) copie(m,a+"/"+x,new File(d,x)); return; }
     InputStream i=m.open(a); FileOutputStream o=new FileOutputStream(d); byte[] b=new byte[65536]; int n; while((n=i.read(b))>0) o.write(b,0,n); i.close(); o.close(); }
 
-  void joue(int s,BlockingQueue<Object[]> q){
+  /** Environ une demi-seconde de son. Android refuse un nombre impair d'octets en PCM 16 bits. */
+  static int tampon(int min){ int o=Math.max(min,SR); return o+(o&1); }
+
+  void joue(final int s,BlockingQueue<Object[]> q){
     AudioTrack t=null;
     try{ int min=AudioTrack.getMinBufferSize(SR,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
-      t=new AudioTrack.Builder().setAudioAttributes(attrs()).setAudioFormat(new AudioFormat.Builder().setSampleRate(SR).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build()).setBufferSizeInBytes(Math.max(min,SR/2)).setTransferMode(AudioTrack.MODE_STREAM).build();
+      int octets=tampon(min);
+      t=new AudioTrack.Builder().setAudioAttributes(attrs()).setAudioFormat(new AudioFormat.Builder().setSampleRate(SR).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build()).setBufferSizeInBytes(octets).setTransferMode(AudioTrack.MODE_STREAM).build();
       piste=t; if(!enPause) t.play();
       while(s==session){ Object[] x=q.poll(200,TimeUnit.MILLISECONDS); if(x==null) continue;
         int i=(Integer)x[0]; if(i<0){ t.stop(); Thread.sleep(400); if(s==session) fini(s); return; }
-        boolean neuf=i!=idx||"prep".equals(statut); idx=i; if(!enPause) statut="lecture"; if(neuf){ sauve(false); majNotif(); }
+        boolean neuf=i!=idx||"prep".equals(statut); idx=i; if(!enPause){ if("prep".equals(statut)) msSon=(System.nanoTime()-debut)/1000000; statut="lecture"; } if(neuf){ sauve(false); majNotif(); }
         short[] p=(short[])x[1]; int o=0;
         while(o<p.length&&s==session){ if(enPause){ Thread.sleep(60); continue; } int n=t.write(p,o,Math.min(2048,p.length-o)); if(n<0) break; o+=n; if(n==0) Thread.sleep(20); } }
-    }catch(Exception e){ if(s==session) erreur="Lecture audio impossible : "+e.getMessage(); }
+    }catch(Throwable e){ secours(s,"Sortie audio : "+e); }
     finally{ if(piste==t) piste=null; if(t!=null){ try{ t.pause(); t.flush(); }catch(IllegalStateException e){} t.release(); } }
   }
   void couper(){ AudioTrack t=piste; if(t!=null) try{ t.pause(); }catch(IllegalStateException e){} }
 
   void parleTel(final int s){
-    if(tel==null){ tel=new TextToSpeech(this,new TextToSpeech.OnInitListener(){ public void onInit(int r){
+    if(tel==null){ tel=new TextToSpeech(this,new TextToSpeech.OnInitListener(){ public void onInit(final int r){ ui.post(new Runnable(){public void run(){
         int l=r==TextToSpeech.SUCCESS?tel.setLanguage(Locale.FRANCE):-2;
-        if(l<0){ erreur="Aucune voix française installée sur ce téléphone."; statut="arret"; arrete(); return; }
+        if(l<0){ secours(session,"pas de voix française sur ce téléphone"); return; }
         tel.setAudioAttributes(attrs());
         tel.setOnUtteranceProgressListener(new UtteranceProgressListener(){ public void onStart(String u){} public void onError(String u){ suite(u); } public void onDone(String u){ suite(u); }
           void suite(final String u){ ui.post(new Runnable(){public void run(){ if(u.equals(session+":"+idx)&&!enPause){ if(idx+1>=total) fini(session); else { idx++; dis(session); } } }}); } });
-        telPret=true; dis(session); }}); }
+        telPret=true; dis(session); }}); }}); }
     else if(telPret) dis(s);
   }
   void dis(int s){ if(s!=session||enPause) return; statut="lecture"; sauve(false); majNotif(); tel.setSpeechRate(vitesse); tel.speak(lignes.get(idx),TextToSpeech.QUEUE_FLUSH,null,s+":"+idx); }

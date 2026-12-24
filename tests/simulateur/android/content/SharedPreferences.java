@@ -1,0 +1,3 @@
+package android.content;
+public class SharedPreferences{java.util.Map<String,Object> m=new java.util.concurrent.ConcurrentHashMap<>();public boolean getBoolean(String k,boolean d){return (Boolean)m.getOrDefault(k,d);}public int getInt(String k,int d){return (Integer)m.getOrDefault(k,d);}public String getString(String k,String d){return (String)m.getOrDefault(k,d);}public Editor edit(){return new Editor();}
+public class Editor{public Editor putInt(String k,int v){m.put(k,v);return this;}public Editor putString(String k,String v){m.put(k,v);return this;}public Editor putBoolean(String k,boolean v){m.put(k,v);return this;}public void apply(){}}}

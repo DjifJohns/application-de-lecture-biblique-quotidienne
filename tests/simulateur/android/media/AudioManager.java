@@ -1,0 +1,2 @@
+package android.media;
+public class AudioManager{public static final int AUDIOFOCUS_GAIN=1,AUDIOFOCUS_LOSS=-1,AUDIOFOCUS_LOSS_TRANSIENT=-2;public static final String ACTION_AUDIO_BECOMING_NOISY="n";public interface OnAudioFocusChangeListener{void onAudioFocusChange(int i);}public int requestAudioFocus(AudioFocusRequest r){return 1;}public int abandonAudioFocusRequest(AudioFocusRequest r){return 1;}}
