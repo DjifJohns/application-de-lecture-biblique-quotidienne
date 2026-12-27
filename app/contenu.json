@@ -1,6 +1,6 @@
 {
  "format": 1,
- "numero": 1,
+ "numero": 2,
  "publie": "2026-12-27",
  "semaines": [
   {
@@ -345,5 +345,7 @@
   "code": 6,
   "version": "1.5",
   "dit": ""
- }
+ },
+ "fiches": [],
+ "prieres": []
 }

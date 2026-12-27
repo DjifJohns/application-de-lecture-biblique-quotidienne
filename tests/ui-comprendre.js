@@ -11,7 +11,7 @@ const large=()=>p.evaluate(()=>{const m=document.querySelector('main');return m.
 await p.goto('http://localhost:8124/');await p.click('[data-a=commence]');await w(200);
 await p.evaluate(()=>{const x=JSON.parse(localStorage.lampe1);delete x.med;localStorage.lampe1=JSON.stringify(x)});await p.reload();await w(300);
 ok('explication du jour',(await p.textContent('main')).includes('deux séries de trois jours'));
-await p.click('[data-a=onglet][data-v=comprendre]');await w(200);await s('parties');ok('13 parties',(await p.$$('.etape')).length==13);ok('largeur parties',await large());
+await p.click('[data-a=onglet][data-v=comprendre]');await p.click('[data-s=parties]');await w(200);await s('parties');ok('13 parties',(await p.$$('.etape')).length==13);ok('largeur parties',await large());
 for(let i=0;i<13;i++){await p.evaluate(i=>va({v:'partie',i}),i);await w(60);if(!await large()||(await p.$$('blockquote small')).length!=(await p.$$('blockquote')).length)ok('partie '+i,false)}
 await p.evaluate(()=>va({v:'partie',i:9}));await w(300);await s('partie');await p.click('[data-a=ecouteFiche]:not([data-n])');await w(300);ok('voix de la partie',await p.evaluate(()=>__f.l.length>12&&!__f.l.some(l=>/[«»<]|undefined/.test(l[0]))));
 await p.evaluate(()=>{const m=document.querySelector('main');m.scrollTop=m.scrollHeight});await w(100);await s('pistes');
@@ -22,7 +22,7 @@ await p.evaluate(()=>va({v:'comprendre'}));await p.click('[data-a=ouvrirLu]');aw
 await p.evaluate(n=>{__st.i=n;__st.e='fini'},l.length);await w(900);ok('marquée méditée',await p.evaluate(()=>!!lit().med['t0.1']));
 await p.reload();await w(300);await p.evaluate(()=>va({v:'theme',i:0}));await w(200);ok('réponse gardée',await p.inputValue('#med0')=='Ma prière <i>');
 await p.click('[data-a=onglet][data-v=carnet]');await w(200);await s('carnet');ok('réponse dans le carnet',(await p.textContent('main')).includes('Ma prière <i>'));await p.click('[data-a=exporte]');await w(200);ok('réponse exportée',(await p.evaluate(()=>__p)).includes('Ma prière <i>'));
-await p.click('[data-a=onglet][data-v=comprendre]');await p.click('[data-s=reperes]');await p.click('summary >> nth=0');await w(100);await s('reperes');ok('30 repères',(await p.$$('details')).length==30);ok('largeur repères',await large());
-await p.click('details[open] [data-a=lire]');await w(500);ok('renvoi au verset',(await p.textContent('.barre b'))=='Jérémie 31');
+await p.click('[data-a=onglet][data-v=comprendre]');await p.click('[data-s=biblio]');await p.click('[data-a=rayon][data-i="7"]');await w(100);await s('reperes');ok('mots importants',(await p.$$('[data-a=fiche]')).length>=19);ok('largeur repères',await large());
+await p.click('[data-a=fiche] >> nth=0');await w(200);await p.click('[data-a=lire]');await w(500);ok('renvoi au verset',(await p.textContent('.barre b'))=='Jérémie 31');
 await p.evaluate(()=>va({v:'livre',i:1,b:1}));await w(200);
 console.log('erreurs',E);await b.close();srv.close();process.exit(ko||E.length?1:0)})().catch(e=>{console.log(e.message);process.exit(1)});

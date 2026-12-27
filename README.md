@@ -7,7 +7,7 @@ Application Android qui lit la Bible (Louis Segond 1910) à voix haute, entière
 - Rubrique Comprendre : 13 grandes parties, 77 pistes de méditation (dont 8 parcours guidés), mots importants, questions difficiles, explications des chapitres clés
 - Lecture animée, introductions aux 66 livres, carnet de méditation, recherche, rappel quotidien
 
-Version 1.5. La compilation et l'interface (dans un navigateur) sont testées ; l'essai sur un vrai téléphone reste à faire.
+Version 1.6. La compilation et l'interface (dans un navigateur) sont testées ; l'essai sur un vrai téléphone reste à faire.
 
 ## Organisation
 
@@ -38,6 +38,7 @@ La clé de signature n'est pas dans ce dépôt et ne doit jamais y être ajouté
 2. Lancer `node tests/contenu.js`, puis pousser sur `main`.
 
 - `semaines` : une méditation, visible à partir de la date `des`. `themes`, `mots`, `questions`, `notes` (« livre.chapitre »), `corrections` (« livre.chapitre.verset », texte complet du verset).
+- `fiches` et `prieres` : réponses de la Bibliothèque et prières guidées, format décrit dans `SUIVI.md`.
 - Un `id` publié ne change jamais : les réponses des lecteurs y sont rattachées. Dans un thème, ajouter les méditations à la fin.
 - `application` : augmenter `code` et `version` seulement quand le nouvel APK est téléchargeable dans les « Releases ».
 

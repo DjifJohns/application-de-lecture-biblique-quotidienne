@@ -1,10 +1,11 @@
 // Vérifie app/contenu.json : rien n'est écarté, les versets existent, les identifiants sont uniques, et un contenu piégé est neutralisé.
 const fs=require('fs');process.chdir(require('path').join(__dirname,'..'));
-const src=['mots','donnees','comprendre','decor','contenu'].map(f=>fs.readFileSync(`app/${f}.js`,'utf8').replace(/'use strict';/,'')).join('\n');
+const src=['mots','donnees','comprendre','decor','biblio','prieres','contenu','cherche'].map(f=>fs.readFileSync(`app/${f}.js`,'utf8').replace(/'use strict';/,'')).join('\n');
 const{verifie,pose,THEMES,NOTES,nom}=new Function(src+';return{verifie,pose,THEMES,NOTES,nom:b=>LIVRES[b-1][1]}')();
 const brut=JSON.parse(fs.readFileSync('app/contenu.json')),c=verifie(brut);let ko=0;const ok=(n,x)=>{if(!x)ko++;console.log(x?'ok ':'ECHEC',n)};
 ok('fichier accepté',!!c);for(const k of['semaines','themes','mots','questions'])ok(`${k} : ${c[k].length}`,c[k].length==brut[k].length&&c.themes.every((t,i)=>t.pas.length==brut.themes[i].pas.length));
 for(const k of['notes','corrections'])ok(`${k} : ${Object.keys(c[k]).length}`,Object.keys(c[k]).length==Object.keys(brut[k]).length);
+for(const k of['fiches','prieres'])ok(`${k} : ${c[k].length}`,c[k].length==(brut[k]||[]).length&&JSON.stringify(c[k])==JSON.stringify(brut[k]||[]));
 ok('texte inchangé par le filtre',JSON.stringify([c.semaines.map(s=>s.piste.slice(0,4)),c.themes.map(t=>t.pas),c.mots,c.questions,c.notes])==JSON.stringify([brut.semaines.map(s=>s.piste),brut.themes.map(t=>t.pas),brut.mots,brut.questions,brut.notes]));
 const ids=[...c.semaines,...c.themes].map(x=>x.id);ok('identifiants uniques',new Set(ids).size==ids.length&&!ids.includes('semaine'));
 const L={},V=([b,x,v,z])=>((L[b]||(L[b]=JSON.parse(fs.readFileSync(`app/bible/${b}.json`))))[x-1]||[]).slice(v-1,z);
