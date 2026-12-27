@@ -9,7 +9,7 @@ import org.json.*;
 public class Lecture extends Service implements AudioManager.OnAudioFocusChangeListener {
   static volatile Lecture moi; static volatile String file; static volatile float vitesse=1f;
   static volatile String statut="arret",jeton="",erreur="",journal="aucune"; static volatile long msCharge=-1,msSon=-1,debut; static volatile int idx=0,total=0;
-  static final int SR=44100; static final String VERSION="1.4";
+  static final int SR=44100; static final String VERSION="1.5";
   static final Object VERROU=new Object(); static OfflineTts tts;
   /** Étapes de calcul par phrase (qualité) ; voix : numéro dans le modèle. */
   static final int ETAPES=8; static volatile int voix=6;

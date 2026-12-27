@@ -7,7 +7,7 @@ Application Android qui lit la Bible (Louis Segond 1910) à voix haute, entière
 - Rubrique Comprendre : 13 grandes parties, 77 pistes de méditation (dont 8 parcours guidés), mots importants, questions difficiles, explications des chapitres clés
 - Lecture animée, introductions aux 66 livres, carnet de méditation, recherche, rappel quotidien
 
-Version 1.4. La compilation et l'interface (dans un navigateur) sont testées ; l'essai sur un vrai téléphone reste à faire.
+Version 1.5. La compilation et l'interface (dans un navigateur) sont testées ; l'essai sur un vrai téléphone reste à faire.
 
 ## Organisation
 
@@ -29,6 +29,17 @@ LAMPE_CLE=/chemin/cle.jks LAMPE_MDP='…' bash outils/compile.sh
 La clé de signature n'est pas dans ce dépôt et ne doit jamais y être ajoutée. Une mise à jour ne s'installe par-dessus l'ancienne version que si elle est signée avec la même clé ; pensez aussi à augmenter `versionCode` dans `android/AndroidManifest.xml`.
 
 `python3 outils/texte.py` régénère `app/bible/` et `app/mots.js`. Tests : `node tests/plan.js`, `node tests/comprendre.js` (`voir` affiche les versets cités), puis `node tests/ui.js` (demande Playwright). `tests/simule.sh` fait lire le vrai service audio, avec la vraie voix, sur un Android simulé.
+
+## Contenu mis à jour par Internet
+
+`app/contenu.json` est inclus dans l'application et relu en ligne sur la branche `main`, au plus toutes les six heures. Publier du contenu sans refaire l'APK :
+
+1. Modifier `app/contenu.json` et augmenter `numero` (et `publie`).
+2. Lancer `node tests/contenu.js`, puis pousser sur `main`.
+
+- `semaines` : une méditation, visible à partir de la date `des`. `themes`, `mots`, `questions`, `notes` (« livre.chapitre »), `corrections` (« livre.chapitre.verset », texte complet du verset).
+- Un `id` publié ne change jamais : les réponses des lecteurs y sont rattachées. Dans un thème, ajouter les méditations à la fin.
+- `application` : augmenter `code` et `version` seulement quand le nouvel APK est téléchargeable dans les « Releases ».
 
 ## Crédits
 

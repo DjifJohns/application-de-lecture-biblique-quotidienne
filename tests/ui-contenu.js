@@ -1,0 +1,33 @@
+// Mise à jour par Internet : nouveau contenu, hors connexion, fichier cassé, interrupteur, réponses conservées.
+const{chromium}=require('playwright');const http=require('http'),fs=require('fs');const S=require('path').join(__dirname,'..')+'/';
+const srv=http.createServer((q,r)=>{const p=S+'app/'+(q.url=='/'?'index.html':q.url.slice(1).split('?')[0]);fs.readFile(p,(e,d)=>{r.writeHead(e?404:200,{'content-type':p.endsWith('.html')?'text/html':p.endsWith('.css')?'text/css':p.endsWith('.js')?'text/javascript':'application/octet-stream'});r.end(d)})}).listen(8127);
+fs.mkdirSync(S+'sortie',{recursive:true});let ko=0;const ok=(n,x)=>{if(!x)ko++;console.log(x?'ok ':'ECHEC',n)};
+(async()=>{const b=await chromium.launch(),c=await b.newContext({viewport:{width:384,height:824}});const E=[];let mode='bon',appels=0;
+ const base=JSON.parse(fs.readFileSync(S+'app/contenu.json')),neuf=structuredClone(base);neuf.numero=base.numero+1;
+ neuf.themes.unshift({id:'theme-test',nom:'Thème venu du net',dit:'Essai <b>x</b>',decor:'mer',pas:[['Pas un',[43,3,16,16],'Explication','Question ?']]});
+ neuf.notes['1.1']='Note venue du net.';neuf.corrections={'1.1.1':'Verset corrigé en ligne.'};neuf.application={code:99,version:'9.9',dit:'Essai.'};
+ await c.route('https://raw.githubusercontent.com/**',r=>{appels++;if(mode=='coupe')return r.abort();r.fulfill({body:mode=='casse'?'{"format":1,':JSON.stringify(mode=='neuf'?neuf:base),headers:{'access-control-allow-origin':'*'}})});
+ const p=await c.newPage();p.on('pageerror',e=>E.push(e.message));const t=()=>p.textContent('#vue'),att=n=>p.waitForTimeout(n);
+ const onglet=v=>p.click(`#nav [data-v=${v}]`),reglages=async()=>{await onglet('jour');await p.click('[data-a=reglages]')},verifier=async()=>{await reglages();await p.click('[data-a=verifieMaj]');await att(400)};
+ await p.clock.install({time:new Date('2026-12-29T09:00:00')});
+ await p.goto('http://localhost:8127/');await p.clock.runFor(500);await p.click('[data-a=commence]');await att(300);
+ ok('méditation de la semaine sur l’accueil',(await t()).includes('Un chemin dans le désert'));
+ ok('une vérification au démarrage',appels==1);
+ await p.screenshot({path:S+'sortie/c-jour.png',fullPage:false});
+ await p.click('[data-a=theme][data-i="8"]');await att(200);await p.fill('#med1','Ma réponse');ok('semaines passées visibles, futures cachées',(await t()).includes('Compter ses jours')&&!(await t()).includes('Demander la sagesse'));
+ await onglet('comprendre');await p.click('[data-s=mediter]');await att(100);const av=await p.$$eval('[data-a=theme]',x=>x.length);ok('10 parcours',av==10);
+ // réponse au thème « nouveau départ » avant l'arrivée d'un thème placé devant lui
+ await p.click('[data-a=theme][data-i="9"]');await att(100);await p.fill('#med0','Réponse au premier pas');
+ mode='neuf';await verifier();ok('nouveau contenu reçu',(await t()).includes('Nouveau contenu reçu')&&(await t()).includes('n° '+neuf.numero));
+ ok('nouvelle version annoncée',(await t()).includes('Lampe 9.9 est disponible'));await p.locator('text=Mises à jour').first().scrollIntoViewIfNeeded();await p.screenshot({path:S+'sortie/c-reglages.png'});
+ await onglet('comprendre');await p.click('[data-s=mediter]');await att(100);ok('thème ajouté, balises retirées',(await t()).includes('Thème venu du net')&&await p.$$eval('#vue small b',x=>x.length)==0);await p.screenshot({path:S+'sortie/c-mediter.png'});
+ await p.click('text=Un nouveau départ');await att(100);ok('réponse restée avec son thème',await p.inputValue('#med0')=='Réponse au premier pas');
+ mode='coupe';await p.reload();await p.clock.runFor(500);await att(300);await onglet('bible');await p.click('[data-b="1"]');await p.click('[data-a=lire][data-c="1"]');await att(300);
+ ok('contenu gardé sans Internet, correction appliquée',(await t()).includes('Verset corrigé en ligne.')&&(await t()).includes('Note venue du net.'));
+ const n0=appels;await p.reload();await p.clock.runFor(300);await att(200);ok('pas de nouvelle demande avant six heures',appels==n0);
+ mode='casse';await verifier();ok('fichier cassé refusé, contenu gardé',(await t()).includes('n’a pas abouti')&&(await t()).includes('n° '+neuf.numero));
+ mode='coupe';await verifier();ok('coupure signalée',(await t()).includes('n’a pas abouti'));
+ await c.setOffline(true);await verifier();ok('hors connexion signalé',(await t()).includes('Pas de connexion'));await c.setOffline(false);await att(100);
+ await reglages();await p.uncheck('#maj');const n1=appels;await p.clock.fastForward('10:00:00');await p.evaluate(()=>window.dispatchEvent(new Event('online')));await att(200);ok('interrupteur coupé : aucune demande',appels==n1);
+ mode='neuf';await p.check('#maj');await att(300);ok('interrupteur remis : une demande',appels==n1+1);
+ console.log('erreurs',E);await b.close();srv.close();process.exit(ko||E.length?1:0)})();

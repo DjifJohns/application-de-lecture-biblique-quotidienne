@@ -5,6 +5,7 @@ fs.mkdirSync(S+'sortie',{recursive:true});
 (async()=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:384,height:824},deviceScaleFactor:1});
 // faux pont natif : avance d'une ligne à la demande
 await c.addInitScript(()=>{let f=null,st={e:'arret',i:0,j:'',err:''};window.__st=st;window.__log=[];window.Natif={jouer(j){f=JSON.parse(j);window.__f=f;Object.assign(st,{e:'lecture',i:f.i,j:f.j})},commande(c,n){__log.push(c+n);if(c=='pause')st.e='pause';if(c=='reprend')st.e='lecture';if(c=='va')st.i=n;if(c=='stop')st.e='arret'},etat:()=>JSON.stringify(st),vitesse(){},rappel(h,m){__log.push('rappel'+h+':'+m)},ecran(){},barre(){},partager(t){window.__p=t}}});
+await c.route('https://raw.githubusercontent.com/**',r=>r.fulfill({path:S+'app/contenu.json',headers:{'access-control-allow-origin':'*'}}));
 const p=await c.newPage();const E=[];p.on('pageerror',e=>E.push(e.message));p.on('console',m=>m.type()=='error'&&E.push(m.text()));
 const s=n=>p.screenshot({path:S+`sortie/s-${n}.png`});const ok=(n,x)=>console.log(x?'ok ':'ECHEC',n);
 await p.goto('http://localhost:8123/');await p.waitForTimeout(400);await s(1);
